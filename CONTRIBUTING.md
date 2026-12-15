@@ -35,9 +35,10 @@ Trên macOS/Linux, đường dẫn Python trong môi trường là `.venv/bin/py
 | `docs/` | Thiết kế, báo cáo và ảnh phục vụ báo cáo |
 | `output/`, `tmp/`, `.local/` | Kết quả sinh ra, tệp tạm, dữ liệu riêng; Git bỏ qua |
 
-Thêm `rsa.py`, `des.py`, `aes.py` trong `app/algorithms/` và các kiểm thử tương ứng
-khi bắt đầu triển khai từng thuật toán. Các tệp `encoding.py`, `validation.py` trong
-`app/utils/` được thêm khi có xử lý dùng chung. Không cần tạo mô-đun rỗng hoặc dùng
+PlayFair và RSA đã có trong `app/algorithms/` cùng kiểm thử. Thêm `des.py`, `aes.py`
+và các kiểm thử tương ứng khi bắt đầu triển khai. `app/utils/validation.py` chứa
+bộ đọc số nguyên thập phân có giới hạn độ dài; thêm `encoding.py` khi cần xử lý byte.
+Không cần tạo mô-đun rỗng hoặc dùng
 `NotImplementedError` để lấp cấu trúc.
 
 Không import Tkinter trong thuật toán. Trả kết quả và dữ liệu bước trung gian

@@ -1,7 +1,8 @@
 # Phòng thực hành mật mã — NT101, Nhóm 11
 
 Ứng dụng desktop Python + Tkinter + ttk phục vụ học tập. Hiện đã có khung bốn tab
-và PlayFair hoàn chỉnh; RSA, DES và AES mới là màn hình giới thiệu, chưa xử lý dữ liệu.
+và PlayFair hoàn chỉnh, RSA số nguyên có tạo khóa và minh họa phép tính.
+DES và AES mới là màn hình giới thiệu, chưa xử lý dữ liệu.
 
 ## Chạy ứng dụng
 
@@ -61,6 +62,31 @@ Ví dụ trong `examples/playfair.json`:
 | Bản rõ đã chuẩn bị | `HIDETHEGOLDINTHETREXESTUMP` |
 | Bản mã | `BMODZBXDNABEKUDMUIXMMOUVIF` |
 
+## Sử dụng RSA số nguyên
+
+1. Mở tab **RSA**, nhập `p`, `q`, `e` rồi chọn **Tạo khóa**. **Nạp ví dụ** tự điền
+   bộ số mẫu và tạo khóa; **Sinh ví dụ** tạo bộ số nhỏ ngẫu nhiên hợp lệ.
+2. Xem `n`, `φ(n)`, `d`, khóa công khai `(e, n)` và khóa bí mật `(d, n)`.
+3. Nhập một số nguyên, chọn **Mã hóa** hoặc **Giải mã**.
+4. Xem **Các bước tạo khóa** để theo dõi Euclid mở rộng và cách tìm `d`.
+   Tab **Mã hóa / Giải mã** minh họa bình phương–nhân theo từng bit của số mũ.
+5. Dùng **Sao chép** hoặc **Dùng làm đầu vào** để thử thao tác ngược lại.
+
+Ví dụ `examples/rsa.json`: `p = 61`, `q = 53`, `e = 17` tạo `n = 3233`,
+`φ(n) = 3120`, `d = 2753`. Mã hóa `65 → 2790`, giải mã `2790 → 65`.
+
+Quy ước và giới hạn:
+
+- `p`, `q` là hai số nguyên tố khác nhau trong khoảng `2..1.000.000`.
+- `1 < e < φ(n)` và `gcd(e, φ(n)) = 1`.
+- Đầu vào `m` hoặc `c` phải thỏa `0 ≤ giá trị < n`.
+- Chỉ nhận số nguyên thập phân không âm, tối đa 13 chữ số; cho phép khoảng trắng
+  ở hai đầu, không nhận dấu phân cách, số thực, ký hiệu khoa học hoặc chữ số Unicode.
+- Sửa `p`, `q`, `e` làm vô hiệu hóa khóa và kết quả cũ, cần tạo lại khóa.
+  Sửa dữ liệu chỉ làm vô hiệu hóa kết quả mã hóa/giải mã, vẫn giữ khóa.
+- Đây là RSA giáo khoa với số nhỏ, không padding; không dùng bảo vệ dữ liệu thực tế.
+  Mã hóa văn bản, tệp và RSA-OAEP chưa được triển khai.
+
 ## Kiểm thử
 
 ```powershell
@@ -101,5 +127,5 @@ NT101-Group11-Project/
 `tmp/`, `.local/` cũng được bỏ qua và chỉ tạo khi cần lưu kết quả/tệp tạm/dữ liệu riêng.
 Không bỏ qua `docs/` hay `examples/` để giữ được báo cáo và dữ liệu mẫu của nhóm.
 
-Chỉ PlayFair đã có mô-đun thuật toán và kiểm thử; RSA, DES, AES được bổ sung theo
+PlayFair và RSA đã có mô-đun thuật toán và kiểm thử; DES, AES được bổ sung theo
 từng giai đoạn. Xem [thiết kế hiện tại](docs/design.md).
