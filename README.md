@@ -1,8 +1,8 @@
 # Phòng thực hành mật mã — NT101, Nhóm 11
 
 Ứng dụng desktop Python + Tkinter + ttk phục vụ học tập. Hiện đã có khung bốn tab
-và PlayFair hoàn chỉnh, RSA số nguyên có tạo khóa và minh họa phép tính.
-DES và AES mới là màn hình giới thiệu, chưa xử lý dữ liệu.
+và PlayFair hoàn chỉnh, RSA số nguyên có tạo khóa và minh họa phép tính,
+DES có xử lý một khối và văn bản CBC. AES mới là màn hình giới thiệu.
 
 ## Chạy ứng dụng
 
@@ -87,6 +87,35 @@ Quy ước và giới hạn:
 - Đây là RSA giáo khoa với số nhỏ, không padding; không dùng bảo vệ dữ liệu thực tế.
   Mã hóa văn bản, tệp và RSA-OAEP chưa được triển khai.
 
+## Sử dụng DES
+
+- **Một khối (Hex):** nhập khóa 8 byte và dữ liệu 8 byte, mỗi giá trị là 16 ký tự
+  Hex. Không padding, không dùng IV. Chọn **Nạp ví dụ** để thử khóa
+  `133457799BBCDFF1`, bản rõ `0123456789ABCDEF` → bản mã `85E813540F0AB405`.
+- **Văn bản (CBC):** mã hóa văn bản UTF-8 (kể cả tiếng Việt, emoji, xuống dòng),
+  tối đa 4096 byte; CBC dùng IV 8 byte và padding PKCS#7. Văn bản rỗng được phép.
+- Mặc định mỗi lần mã hóa văn bản sinh IV mới. Có thể bỏ chọn tự động để nhập IV
+  cụ thể; nút **Sinh IV** chuyển sang dùng IV vừa sinh. **Sinh khóa** tạo khóa
+  có parity lẻ, tránh các lịch khóa có tối đa 4 khóa con khác nhau.
+- Kết quả mã hóa văn bản là **gói JSON** gồm phiên bản, thuật toán, chế độ, padding,
+  định dạng Hex/Base64, IV và bản mã; **không chứa khóa**. Sao chép cả gói để lưu.
+- Giải mã văn bản: dán nguyên gói JSON, nhập khóa tương ứng rồi **Giải mã**.
+  IV và định dạng được lấy từ gói, không lấy từ ô cấu hình hiện tại.
+- Tab **Các vòng DES** cho chọn khối (mặc định khối đầu tiên), xem IP, 16 vòng
+  Feistel, bước đổi nửa/IP⁻¹ và XOR CBC. Bật **Chi tiết 8 S-box** để xem hàng/cột.
+  Tab **Lịch sinh khóa** trình bày PC-1, dịch vòng C/D và PC-2 tạo K1…K16.
+- Khóa nhập có thể có parity chẵn; DES bỏ 8 bit parity nên không tự sửa khóa.
+  Giải mã dùng các khóa con theo thứ tự ngược K16…K1.
+
+DES và CBC ở đây phục vụ học tập. CBC không xác thực tính toàn vẹn; lỗi padding
+hoặc UTF-8 có thể giúp phát hiện dữ liệu sai nhưng không bảo đảm phát hiện mọi
+trường hợp sửa bản mã/sai khóa. Chưa hỗ trợ mã hóa tệp hay lưu gói ra tệp bằng nút.
+
+Thuật toán dùng bảng trong [FIPS 46-3](https://csrc.nist.gov/files/pubs/fips/46-3/final/docs/fips46-3.pdf);
+kiểm thử CBC đối chiếu bảng C1 của [FIPS 81](https://csrc.nist.gov/files/pubs/fips/81/final/docs/fips81.pdf).
+Vector FIPS 81 gồm các khối đầy đủ, không padding; chế độ văn bản của ứng dụng
+luôn dùng PKCS#7 nên thêm khối đệm nếu bản rõ đã chia hết cho 8 byte.
+
 ## Kiểm thử
 
 ```powershell
@@ -127,5 +156,5 @@ NT101-Group11-Project/
 `tmp/`, `.local/` cũng được bỏ qua và chỉ tạo khi cần lưu kết quả/tệp tạm/dữ liệu riêng.
 Không bỏ qua `docs/` hay `examples/` để giữ được báo cáo và dữ liệu mẫu của nhóm.
 
-PlayFair và RSA đã có mô-đun thuật toán và kiểm thử; DES, AES được bổ sung theo
-từng giai đoạn. Xem [thiết kế hiện tại](docs/design.md).
+PlayFair, RSA và DES đã có mô-đun thuật toán và kiểm thử; AES được bổ sung ở
+giai đoạn tiếp theo. Xem [thiết kế hiện tại](docs/design.md).

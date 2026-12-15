@@ -39,7 +39,40 @@ thể sao chép/tái sử dụng bằng các nút cho tới khi tính lại.
 trước khi chuyển sang int. Không thêm phụ thuộc ngoài. Đây là RSA số nguyên phục vụ
 học tập, chưa có padding hoặc mã hóa văn bản/tệp.
 
+## DES
+
+`app.algorithms.des_tables` chứa các bảng IP, IP⁻¹, E, P, PC-1, PC-2, số bit dịch
+và 8 S-box theo [FIPS 46-3](https://csrc.nist.gov/files/pubs/fips/46-3/final/docs/fips46-3.pdf).
+`app.algorithms.des` chỉ nhận/trả byte và dataclass bất biến, độc lập với Tkinter.
+
+- `KeySchedule` chứa PC-1 và 16 `KeyRound` với C/D, số bit dịch, khóa con.
+- `BlockResult` chứa IP, R16||L16, kết quả và 16 `RoundTrace`. Mỗi vòng có L/R,
+  khóa con, E, XOR, S-box và P; `SBoxStep` giữ giá trị 6 bit, hàng, cột, kết quả.
+- `CBCResult` chứa IV, dữ liệu có đệm, số byte đệm và các `CBCBlock` giữ giá trị
+  nguồn, khối nối trước, kết quả DES và kết quả XOR cuối. Lịch khóa được tính một
+  lần cho cả thông điệp. Mặc định UI xem khối 1, có thể đổi sang các khối còn lại.
+- CBC mặc định dùng PKCS#7; API có `padding=False` để đối chiếu vector FIPS 81
+  (dữ liệu phải có độ dài dương và chia hết cho 8). UI văn bản luôn dùng padding.
+- Giới hạn bản rõ 4096 byte, bản mã 4104 byte, tránh quá nhiều dữ liệu bước trung
+  gian trên GUI. Trường hợp dài nhất có 513 khối và vẫn giữ đủ các bước.
+- Khóa nhập bất kỳ 8 byte được chấp nhận cho minh họa; PC-1 loại bit parity.
+  Khóa tự sinh dùng `secrets`, đặt parity lẻ và loại lịch khóa có ≤4 khóa con khác nhau.
+
+`app.utils.encoding` đọc Hex/Base64 có giới hạn kích thước, kiểm tra định dạng.
+`app.utils.des_envelope` đóng gói JSON phiên bản 1, chỉ hỗ trợ DES/CBC/PKCS7,
+không chấp nhận trường trùng/thiếu/thừa, không chứa khóa. Giải mã đọc IV và định
+dạng từ gói; mã hóa mặc định sinh IV mới mỗi lần. Có thể dùng IV cụ thể để demo.
+
+Sửa dữ liệu/khóa/IV/chế độ/định dạng làm vô hiệu hóa kết quả và mọi bước minh họa.
+Sao chép và tái sử dụng chỉ bật khi kết quả hiện tại hợp lệ. Không tự cắt khoảng
+trắng của văn bản UTF-8. Kết quả rỗng sau giải mã vẫn là kết quả hợp lệ.
+
+DES là thuật toán học tập trong dự án. CBC không có xác thực; không hứa phát hiện
+mọi khóa sai hay sửa bản mã. Kiểm thử gồm vector một khối, bảng C1 trong
+[FIPS 81](https://csrc.nist.gov/files/pubs/fips/81/final/docs/fips81.pdf), trạng thái vòng đầu,
+parity, padding, Unicode, giới hạn dữ liệu và luồng GUI.
+
 ## Phần tiếp theo
 
-Chưa triển khai: DES, AES; nhập/xuất tệp; hoạt ảnh tự chạy; lưu lịch sử;
-đóng gói chương trình. Các tab tương ứng ghi rõ trạng thái chưa triển khai.
+Chưa triển khai: AES; nhập/xuất tệp; hoạt ảnh tự chạy; lưu lịch sử;
+đóng gói chương trình. Tab AES ghi rõ trạng thái chưa triển khai.

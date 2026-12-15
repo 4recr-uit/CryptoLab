@@ -35,9 +35,10 @@ Trên macOS/Linux, đường dẫn Python trong môi trường là `.venv/bin/py
 | `docs/` | Thiết kế, báo cáo và ảnh phục vụ báo cáo |
 | `output/`, `tmp/`, `.local/` | Kết quả sinh ra, tệp tạm, dữ liệu riêng; Git bỏ qua |
 
-PlayFair và RSA đã có trong `app/algorithms/` cùng kiểm thử. Thêm `des.py`, `aes.py`
+PlayFair, RSA và DES đã có trong `app/algorithms/` cùng kiểm thử. Thêm `aes.py`
 và các kiểm thử tương ứng khi bắt đầu triển khai. `app/utils/validation.py` chứa
-bộ đọc số nguyên thập phân có giới hạn độ dài; thêm `encoding.py` khi cần xử lý byte.
+bộ đọc số nguyên thập phân có giới hạn độ dài; `encoding.py` chuyển Hex/Base64;
+`des_envelope.py` đọc/ghi gói bản mã DES-CBC có metadata.
 Không cần tạo mô-đun rỗng hoặc dùng
 `NotImplementedError` để lấp cấu trúc.
 
