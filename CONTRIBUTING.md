@@ -90,10 +90,10 @@ khi thay đổi bố cục, vì kiểm thử tự động không đánh giá đ�
 Mở thư mục dự án và chọn interpreter `.venv` bằng **Python: Select Interpreter**
 nếu VS Code đã lưu một lựa chọn khác. Cấu hình chung đã có:
 
-- **Run Task → NT101: Run application** để chạy.
-- **Run Task → NT101: Unit tests** để kiểm thử thuật toán.
-- **Run Task → NT101: GUI smoke tests (desktop required)** để kiểm thử giao diện.
-- **F5 → NT101: Debug application** để gỡ lỗi bằng các extension Python/Python Debugger.
+- **Run Task → CryptoLab: Run application** để chạy.
+- **Run Task → CryptoLab: Unit tests** để kiểm thử thuật toán.
+- **Run Task → CryptoLab: GUI smoke tests (desktop required)** để kiểm thử giao diện.
+- **F5 → CryptoLab: Debug application** để gỡ lỗi bằng các extension Python/Python Debugger.
 - Bảng Testing tự tìm `test_*.py`; không tự chạy kiểm thử GUI.
 
 Các extension chỉ được đề xuất, không tự cài. VS Code là tùy chọn;

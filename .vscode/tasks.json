@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "NT101: Run application",
+      "label": "CryptoLab: Run application",
       "type": "process",
       "command": "${workspaceFolder}/.venv/bin/python",
       "windows": {
@@ -15,7 +15,7 @@
       "problemMatcher": []
     },
     {
-      "label": "NT101: Unit tests",
+      "label": "CryptoLab: Unit tests",
       "type": "process",
       "command": "${workspaceFolder}/.venv/bin/python",
       "windows": {
@@ -32,7 +32,7 @@
       "problemMatcher": []
     },
     {
-      "label": "NT101: GUI smoke tests (desktop required)",
+      "label": "CryptoLab: GUI smoke tests (desktop required)",
       "type": "process",
       "command": "${workspaceFolder}/.venv/bin/python",
       "windows": {

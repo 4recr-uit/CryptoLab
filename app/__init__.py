@@ -1,1 +1,1 @@
-"""NT101 cryptography classroom."""
+"""CryptoLab cryptography classroom."""

@@ -13,7 +13,7 @@ from app.views.rsa_tab import RSATab
 class CryptoApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Phòng thực hành mật mã | NT101 · Nhóm 11")
+        self.title("CryptoLab")
         self.geometry("1180x860")
         self.minsize(1000, 650)
         configure_theme(self)
@@ -21,8 +21,8 @@ class CryptoApp(tk.Tk):
         header = ttk.Frame(self, padding=(24, 18, 24, 12))
         header.pack(fill="x")
         ttk.Button(header, text="Hướng dẫn", command=self.show_help).pack(side="right")
-        ttk.Label(header, text="Phòng thực hành mật mã", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(header, text="NT101 · Nhóm 11    /    Mã hóa, giải mã và khám phá từng bước",
+        ttk.Label(header, text="CryptoLab", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(header, text="Mã hóa, giải mã và khám phá từng bước",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
         footer = ttk.Frame(self, padding=(24, 8))
         footer.pack(side="bottom", fill="x")
@@ -51,7 +51,7 @@ class CryptoApp(tk.Tk):
 
     def show_help(self):
         messagebox.showinfo(
-            "Hướng dẫn sử dụng",
+            "CryptoLab — Hướng dẫn sử dụng",
             "1. Mở một tab thuật toán và chọn Nạp ví dụ để thử nhanh.\n"
             "2. Với RSA tự nhập: điền p, q, e rồi Tạo khóa trước khi Mã hóa/Giải mã.\n"
             "3. Dùng Bước trước / Bước sau để theo dõi phép tính.\n"
