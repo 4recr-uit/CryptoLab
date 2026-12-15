@@ -4,9 +4,10 @@ from tkinter import ttk
 
 
 class StepViewer(ttk.Frame):
-    def __init__(self, master, on_step):
+    def __init__(self, master, on_step, *, unit="Cặp"):
         super().__init__(master)
         self.on_step = on_step
+        self.unit = unit
         self.index = 0
         self.total = 0
         self.previous = ttk.Button(self, text="← Bước trước", command=lambda: self.move(-1))
@@ -31,7 +32,7 @@ class StepViewer(ttk.Frame):
     def _update(self):
         self.previous.configure(state="normal" if self.index > 0 else "disabled")
         self.next.configure(state="normal" if self.index + 1 < self.total else "disabled")
-        self.label.configure(text=f"Cặp {self.index + 1} / {self.total}" if self.total
+        self.label.configure(text=f"{self.unit} {self.index + 1} / {self.total}" if self.total
                              else "Chưa có bước")
         if self.total:
             self.on_step(self.index)

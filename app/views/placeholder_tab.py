@@ -11,5 +11,5 @@ class PlaceholderTab(ttk.Frame):
         ttk.Label(self, text="Chưa triển khai", style="Heading.TLabel").pack(anchor="w", pady=(28, 10))
         ttk.Label(self, text=planned, wraplength=850, justify="left",
                   style="Muted.TLabel").pack(anchor="w")
-        ttk.Label(self, text="Hiện có thể sử dụng đầy đủ tab PlayFair.",
+        ttk.Label(self, text="Hiện có thể sử dụng tab PlayFair và RSA số nguyên.",
                   style="Muted.TLabel").pack(anchor="w", pady=24)

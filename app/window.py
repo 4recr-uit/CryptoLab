@@ -30,29 +30,34 @@ class CryptoApp(tk.Tk):
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True, padx=18)
         self.playfair_tab = PlayfairTab(self.notebook, self.status.set)
-        self.tabs = (self.playfair_tab, RSATab(self.notebook), DESTab(self.notebook), AESTab(self.notebook))
+        self.rsa_tab = RSATab(self.notebook, self.status.set)
+        self.tabs = (self.playfair_tab, self.rsa_tab, DESTab(self.notebook), AESTab(self.notebook))
         for name, tab in zip(("PlayFair", "RSA", "DES", "AES"), self.tabs):
             self.notebook.add(tab, text=name)
         self.notebook.bind("<<NotebookTabChanged>>", self._tab_changed)
 
     def _tab_changed(self, _event=None):
         index = self.notebook.index("current")
-        if index:
+        if index >= 2:
             name = self.notebook.tab(index, "text")
             self.status.set(f"{name}: giao diện dự kiến, chưa triển khai thuật toán.")
+        elif index == 1:
+            self.status.set("RSA: tạo khóa, mã hóa/giải mã số nguyên và xem các bước tính toán.")
         else:
             self.status.set("PlayFair: sẵn sàng mã hóa, giải mã và xem từng cặp ký tự.")
 
     def show_help(self):
         messagebox.showinfo(
             "Hướng dẫn sử dụng",
-            "1. Mở tab PlayFair, nhập khóa và văn bản hoặc chọn Nạp ví dụ.\n"
-            "2. Chọn Mã hóa hoặc Giải mã.\n"
-            "3. Xem ma trận và dùng Bước trước / Bước sau để theo dõi từng cặp.\n"
+            "1. Mở PlayFair hoặc RSA và chọn Nạp ví dụ để thử nhanh.\n"
+            "2. Với RSA tự nhập: điền p, q, e rồi Tạo khóa trước khi Mã hóa/Giải mã.\n"
+            "3. Dùng Bước trước / Bước sau để theo dõi phép tính.\n"
             "4. Chọn Dùng làm đầu vào để thử thao tác ngược lại.\n\n"
             "PlayFair chỉ nhận chữ Latin A–Z không dấu và khoảng trắng. "
             "Giải mã giữ ký tự đệm X/Q, không khôi phục khoảng trắng hay phân biệt I/J.\n\n"
+            "RSA nhận số nguyên thập phân từ 0 đến n−1. Đây là RSA số nhỏ để học tập, "
+            "không padding, chưa hỗ trợ mã hóa văn bản/tệp.\n\n"
             "Cuộn xuống nếu màn hình không hiển thị đủ nội dung. "
-            "RSA, DES và AES hiện chưa triển khai.",
+            "DES và AES hiện chưa triển khai.",
             parent=self,
         )
