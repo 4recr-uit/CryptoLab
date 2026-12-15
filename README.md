@@ -2,7 +2,7 @@
 
 Ứng dụng desktop Python + Tkinter + ttk phục vụ học tập. Hiện đã có khung bốn tab
 và PlayFair hoàn chỉnh, RSA số nguyên có tạo khóa và minh họa phép tính,
-DES có xử lý một khối và văn bản CBC. AES mới là màn hình giới thiệu.
+DES và AES-128 có xử lý một khối, văn bản CBC và minh họa từng bước.
 
 ## Chạy ứng dụng
 
@@ -116,6 +116,34 @@ kiểm thử CBC đối chiếu bảng C1 của [FIPS 81](https://csrc.nist.gov/
 Vector FIPS 81 gồm các khối đầy đủ, không padding; chế độ văn bản của ứng dụng
 luôn dùng PKCS#7 nên thêm khối đệm nếu bản rõ đã chia hết cho 8 byte.
 
+## Sử dụng AES-128
+
+- **Một khối (Hex):** khóa và dữ liệu đều đúng 16 byte (32 ký tự Hex), không
+  padding/IV. **Nạp ví dụ** điền vector FIPS 197: khóa
+  `000102030405060708090A0B0C0D0E0F`, bản rõ
+  `00112233445566778899AABBCCDDEEFF` → bản mã
+  `69C4E0D86A7B0430D8CDB78070B4C55A`.
+- **Văn bản (CBC):** UTF-8 tối đa 4096 byte, hỗ trợ tiếng Việt, emoji, khoảng trắng,
+  xuống dòng và chuỗi rỗng. IV 16 byte, padding PKCS#7 từ 1–16 byte.
+- **Sinh khóa** tạo khóa ngẫu nhiên 128 bit. Mặc định mỗi lần mã hóa sinh IV mới;
+  bỏ chọn tự động để nhập IV cụ thể, hoặc dùng **Sinh IV**.
+- Bản mã văn bản là gói JSON `AES-128/CBC/PKCS7`, chứa IV và bản mã Hex/Base64,
+  không chứa khóa. Giải mã cần dán cả gói và nhập khóa; IV/định dạng lấy từ gói.
+- **Các vòng AES:** chọn khối CBC, chuyển qua 40 bước biến đổi. Ba ma trận hiển
+  thị trạng thái trước, sau và khóa vòng khi AddRoundKey. Byte xếp **theo cột**:
+  `state[r, c] = input[4*c + r]`; ô màu đánh dấu vị trí có giá trị thay đổi.
+- **Lịch sinh khóa:** xem K0…K10, 44 word và các phép RotWord, SubWord, XOR Rcon.
+  Mã hóa dùng K0→K10; giải mã dùng K10→K0. Vòng cuối bỏ MixColumns/InvMixColumns.
+- Sửa dữ liệu/cấu hình vô hiệu hóa kết quả cũ, nút sao chép và các bước minh họa;
+  chạy lại để có kết quả hợp lệ.
+
+Đối chiếu thuật toán, lịch khóa và trạng thái trung gian với
+[FIPS 197](https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.197.pdf), CBC với
+[ví dụ NIST AES-CBC](https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/AES_CBC.pdf).
+Vector CBC chuẩn không padding; chế độ văn bản luôn thêm PKCS#7, kể cả khi đủ khối.
+Bản triển khai phục vụ học tập, không chạy constant-time; CBC không xác thực
+thông điệp và không bảo đảm phát hiện mọi khóa sai hay bản mã bị sửa.
+
 ## Kiểm thử
 
 ```powershell
@@ -156,5 +184,4 @@ NT101-Group11-Project/
 `tmp/`, `.local/` cũng được bỏ qua và chỉ tạo khi cần lưu kết quả/tệp tạm/dữ liệu riêng.
 Không bỏ qua `docs/` hay `examples/` để giữ được báo cáo và dữ liệu mẫu của nhóm.
 
-PlayFair, RSA và DES đã có mô-đun thuật toán và kiểm thử; AES được bổ sung ở
-giai đoạn tiếp theo. Xem [thiết kế hiện tại](docs/design.md).
+Cả bốn thuật toán đã có mô-đun xử lý, kiểm thử và giao diện minh họa. Xem [thiết kế hiện tại](docs/design.md).

@@ -72,7 +72,34 @@ mọi khóa sai hay sửa bản mã. Kiểm thử gồm vector một khối, b�
 [FIPS 81](https://csrc.nist.gov/files/pubs/fips/81/final/docs/fips81.pdf), trạng thái vòng đầu,
 parity, padding, Unicode, giới hạn dữ liệu và luồng GUI.
 
+## AES-128
+
+`app.algorithms.aes` độc lập với Tkinter, nhận/trả bytes và dataclass bất biến.
+Khóa/khối/IV dài 16 byte; chỉ hỗ trợ AES-128, không AES-192/256. Byte trạng thái
+xếp theo cột, `state_matrix` cung cấp ma trận Hex 4×4 cho giao diện.
+
+- `KeySchedule`: 44 word, 11 khóa vòng và 40 `WordStep` lưu các bước mở rộng khóa
+  thực tế: word trước, RotWord, SubWord, Rcon, temp, word cách 4 vị trí và kết quả XOR.
+- `BlockResult`: 40 `StateStep`, mỗi bước giữ trạng thái trước/sau, tên phép biến
+  đổi, số vòng theo thứ tự thực hiện, chỉ số khóa và khóa vòng nếu là AddRoundKey.
+  Vòng cuối mã hóa/giải mã bỏ MixColumns/InvMixColumns. GUI đọc trace để hiển thị.
+- SubBytes dùng S-box FIPS 197; ShiftRows dịch vòng hàng; MixColumns thực hiện
+  trong GF(2⁸) modulo 0x11B. Giải mã dùng phép nghịch đảo và khóa K10→K0.
+- CBC tính lịch khóa một lần, lưu nguồn/khối nối/kết quả AES/kết quả XOR cho mỗi
+  khối. Giới hạn bản rõ 4096 byte, bản mã 4112 byte, tối đa 257 khối có đủ trace.
+  API `padding=False` dành cho vector CBC; UI văn bản luôn dùng PKCS#7.
+- Khóa và IV tự sinh dùng `secrets`. Gói JSON phiên bản 1 bắt buộc thuật toán
+  `AES-128`, chế độ CBC, padding PKCS7. Từ chối gói DES, trường trùng/thiếu/thừa,
+  IV sai độ dài, bản mã không đủ khối hoặc vượt giới hạn. Khóa không nằm trong gói.
+
+UI gồm một khối Hex/văn bản UTF-8, chọn khối CBC, ma trận trước/sau/khóa vòng,
+điều hướng 40 bước, lịch khóa K0…K10 và lý thuyết. Sửa dữ liệu làm mất hiệu lực
+kết quả và xóa ma trận/trace. Văn bản rỗng sau giải mã vẫn sao chép/tái sử dụng được.
+
+Kiểm thử dùng vector FIPS 197, trạng thái vòng 1, khóa K1/K10, vector CBC NIST,
+phép nghịch đảo, padding, Unicode, giới hạn, metadata và luồng GUI. CBC không xác
+thực toàn vẹn; triển khai thuần Python này phục vụ học tập, không constant-time.
+
 ## Phần tiếp theo
 
-Chưa triển khai: AES; nhập/xuất tệp; hoạt ảnh tự chạy; lưu lịch sử;
-đóng gói chương trình. Tab AES ghi rõ trạng thái chưa triển khai.
+Chưa triển khai: nhập/xuất tệp; hoạt ảnh tự chạy; lưu lịch sử; đóng gói chương trình.
