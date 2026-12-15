@@ -1,0 +1,19 @@
+{
+  "block": {
+    "key": "133457799BBCDFF1",
+    "plaintext": "0123456789ABCDEF",
+    "ciphertext": "85E813540F0AB405"
+  },
+  "text": {
+    "key": "133457799BBCDFF1",
+    "plaintext": "Xin chào! Đây là ví dụ DES của nhóm 11."
+  },
+  "cbc_fips81": {
+    "source": "https://csrc.nist.gov/files/pubs/fips/81/final/docs/fips81.pdf",
+    "key": "0123456789ABCDEF",
+    "iv": "1234567890ABCDEF",
+    "plaintext": "4E6F77206973207468652074696D6520666F7220616C6C20",
+    "ciphertext": "E5C7CDDE872BF27C43E934008C389C0F683788499A7C05F6",
+    "padding": false
+  }
+}
