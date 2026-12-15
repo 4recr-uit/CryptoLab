@@ -1,0 +1,2 @@
+# No third-party dependencies for the current release.
+# Python with tkinter and Tcl/Tk is required.
