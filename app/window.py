@@ -32,16 +32,16 @@ class CryptoApp(tk.Tk):
         self.playfair_tab = PlayfairTab(self.notebook, self.status.set)
         self.rsa_tab = RSATab(self.notebook, self.status.set)
         self.des_tab = DESTab(self.notebook, self.status.set)
-        self.tabs = (self.playfair_tab, self.rsa_tab, self.des_tab, AESTab(self.notebook))
-        for name, tab in zip(("PlayFair", "RSA", "DES", "AES"), self.tabs):
+        self.aes_tab = AESTab(self.notebook, self.status.set)
+        self.tabs = (self.playfair_tab, self.rsa_tab, self.des_tab, self.aes_tab)
+        for name, tab in zip(("PlayFair", "RSA", "DES", "AES-128"), self.tabs):
             self.notebook.add(tab, text=name)
         self.notebook.bind("<<NotebookTabChanged>>", self._tab_changed)
 
     def _tab_changed(self, _event=None):
         index = self.notebook.index("current")
         if index == 3:
-            name = self.notebook.tab(index, "text")
-            self.status.set(f"{name}: giao diện dự kiến, chưa triển khai thuật toán.")
+            self.status.set("AES-128: một khối hoặc văn bản CBC; xem ma trận trạng thái và khóa vòng.")
         elif index == 2:
             self.status.set("DES: xử lý một khối hoặc văn bản CBC; xem 16 vòng và lịch sinh khóa.")
         elif index == 1:
@@ -52,7 +52,7 @@ class CryptoApp(tk.Tk):
     def show_help(self):
         messagebox.showinfo(
             "Hướng dẫn sử dụng",
-            "1. Mở PlayFair, RSA hoặc DES và chọn Nạp ví dụ để thử nhanh.\n"
+            "1. Mở một tab thuật toán và chọn Nạp ví dụ để thử nhanh.\n"
             "2. Với RSA tự nhập: điền p, q, e rồi Tạo khóa trước khi Mã hóa/Giải mã.\n"
             "3. Dùng Bước trước / Bước sau để theo dõi phép tính.\n"
             "4. Chọn Dùng làm đầu vào để thử thao tác ngược lại.\n\n"
@@ -61,8 +61,8 @@ class CryptoApp(tk.Tk):
             "RSA nhận số nguyên thập phân từ 0 đến n−1. Đây là RSA số nhỏ để học tập, "
             "không padding, chưa hỗ trợ mã hóa văn bản/tệp.\n\n"
             "DES có Một khối (16 ký tự Hex) và Văn bản (UTF-8, CBC/PKCS#7). "
+            "AES-128 tương tự, với khóa và khối 32 ký tự Hex. "
             "Giải mã văn bản: dán đầy đủ gói JSON và nhập khóa. IV được lấy từ gói.\n\n"
-            "Cuộn xuống nếu màn hình không hiển thị đủ nội dung. "
-            "AES hiện chưa triển khai.",
+            "Cuộn xuống nếu màn hình không hiển thị đủ nội dung.",
             parent=self,
         )

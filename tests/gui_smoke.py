@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from app.window import CryptoApp
+from tests.gui_aes import AESGuiTests
 from app.views.des_tab import BLOCK_MODE, TEXT_MODE
 from app.algorithms.des import encrypt_cbc, has_odd_parity
 from app.utils.des_envelope import pack_ciphertext, unpack_ciphertext
@@ -26,12 +27,12 @@ class GuiSmokeTests(unittest.TestCase):
         self.tab.load_example()
         self.app.update()
 
-    def test_tabs_and_placeholder_navigation(self):
+    def test_tabs_and_navigation(self):
         self.assertEqual(len(self.app.notebook.tabs()), 4)
-        for index in (3,):
-            self.app.notebook.select(index)
-            self.app.update()
-            self.assertIn("chưa triển khai", self.app.status.get())
+        self.app.notebook.select(3)
+        self.app.update()
+        self.assertIn("AES-128:", self.app.status.get())
+        self.assertNotIn("chưa triển khai", self.app.status.get())
         self.app.notebook.select(0)
 
         self.app.notebook.select(1)
