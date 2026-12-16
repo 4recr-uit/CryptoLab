@@ -1,8 +1,20 @@
 # Thiết kế hiện tại
 
-Đã triển khai: cửa sổ chung bốn tab, chủ đề sáng, hướng dẫn, trạng thái và màn hình
-PlayFair với ma trận, chuẩn hóa, chia cặp, mã hóa/giải mã, sao chép, tái sử dụng
-kết quả, ví dụ và chuyển bước thủ công.
+CryptoLab dùng cửa sổ chung bốn tab, chủ đề sáng và thanh trạng thái.
+Mỗi tab có hai vùng kéo giãn được: thiết lập/đầu vào/kết quả bên trái và minh họa
+bên phải. Nút mã hóa/giải mã, kết quả và thanh chuyển bước nằm cố định; nội dung
+dài trong từng vùng cuộn độc lập. Cửa sổ tối thiểu 1000×650, mặc định 1240×820.
+
+`Workspace`, `ScrollPane`, `DetailPage` trong `app.widgets.workspace` dùng chung
+giữa bốn thuật toán. Focus bằng bàn phím hoặc báo lỗi đưa trường nhập vào vùng
+nhìn thấy. `StepViewer` hỗ trợ Trước/Sau và chọn trực tiếp số bước; khi dữ liệu
+thay đổi, bộ chọn bị vô hiệu hóa cùng trace. Nút Xóa dữ liệu nằm trên thanh công
+cụ, tách khỏi thao tác mã hóa/giải mã.
+
+DES/AES dùng `BlockControls`: IV/định dạng chỉ hiện trong chế độ văn bản CBC;
+IV thủ công nằm trong phần mở rộng. AES hiển thị hai ma trận trước/sau, khóa
+vòng mở riêng khi cần. RSA đặt khóa công khai/bí mật và thông số suy ra trong
+vùng giải thích. PlayFair giữ ma trận, chuẩn hóa, chia cặp và kết quả tích lũy.
 
 `app.algorithms.playfair` không import Tkinter. Kết quả là các dataclass bất biến:
 `PlayfairResult` chứa ma trận, văn bản chuẩn hóa/chuẩn bị, kết quả và `PairStep`.

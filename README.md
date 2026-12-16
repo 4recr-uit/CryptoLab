@@ -32,7 +32,8 @@ python -m venv .venv
 Các lần sau chỉ cần chạy lệnh thứ hai. Có thể kiểm tra Tkinter bằng `python -m tkinter`.
 
 Trong ứng dụng, chọn thuật toán → **Nạp ví dụ** → **Mã hóa** hoặc **Giải mã**.
-Dùng **Bước trước / Bước sau** để theo dõi quá trình xử lý.
+Dùng **Trước / Sau** hoặc chọn số bước để theo dõi quá trình xử lý.
+Kéo thanh chia để điều chỉnh vùng nhập liệu/kết quả bên trái và phần minh họa bên phải.
 
 Hướng dẫn phát triển và kiểm thử: [CONTRIBUTING.md](CONTRIBUTING.md).
 Thiết kế và quy ước thuật toán: [docs/design.md](docs/design.md).

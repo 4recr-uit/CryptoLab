@@ -39,6 +39,8 @@ PlayFair, RSA, DES và AES-128 đã có trong `app/algorithms/` cùng kiểm th�
 bộ đọc số nguyên thập phân có giới hạn độ dài; `encoding.py` chuyển Hex/Base64;
 `des_envelope.py` và `aes_envelope.py` đọc/ghi gói bản mã CBC có metadata.
 `tests/gui_aes.py` được bộ `gui_smoke.py` thu thập; không chạy trong kiểm thử headless.
+`tests/gui_workspace.py` kiểm tra bố cục hai vùng, điều hướng trực tiếp, cuộn độc
+lập và tùy chọn CBC; cũng được thu thập bởi `gui_smoke.py`.
 Không cần tạo mô-đun rỗng hoặc dùng
 `NotImplementedError` để lấp cấu trúc.
 
