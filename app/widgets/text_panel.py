@@ -14,13 +14,15 @@ class TextPanel(ttk.Frame):
         self._setting = False
         header = ttk.Frame(self)
         header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
-        ttk.Label(header, text=title, style="Heading.TLabel").pack(side="left")
+        self.title = ttk.Label(header, text=title, style="Heading.TLabel")
+        self.title.pack(side="left")
         self.count = ttk.Label(header, text="0 ký tự", style="Muted.TLabel")
         self.count.pack(side="right")
         self.text = tk.Text(self, width=1, height=height, wrap="word", font=("Consolas", 11),
                             background=COLORS["surface"], foreground=COLORS["text"],
-                            relief="solid", borderwidth=1, padx=10, pady=8,
-                            highlightthickness=0, undo=not readonly)
+                            relief="flat", borderwidth=0, padx=10, pady=8,
+                            highlightthickness=1, highlightbackground=COLORS["border"],
+                            highlightcolor=COLORS["accent"], undo=not readonly)
         self.text.grid(row=1, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.text.yview)
         scrollbar.grid(row=1, column=1, sticky="ns")

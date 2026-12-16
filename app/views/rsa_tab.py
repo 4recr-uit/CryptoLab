@@ -6,9 +6,9 @@ import tkinter as tk
 from tkinter import ttk
 
 from app.algorithms.rsa import RSAError, generate_example, generate_key, transform
-from app.theme import COLORS
 from app.utils.validation import parse_decimal
 from app.widgets.step_viewer import StepViewer
+from app.widgets.workspace import Workspace, InlineMessage, WrappedLabel
 from app.widgets.text_panel import TextPanel
 
 
@@ -28,109 +28,54 @@ class RSATab(ttk.Frame):
         self.domain = tk.StringVar(value="Tạo khóa trước khi nhập dữ liệu để mã hóa/giải mã.")
         self.result_note = tk.StringVar(value="Kết quả sẽ xuất hiện ở đây.")
 
-        self.canvas = tk.Canvas(self, background=COLORS["background"], highlightthickness=0)
-        scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=scrollbar.set)
-        self.canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
-        body = ttk.Frame(self.canvas, padding=18)
-        window_id = self.canvas.create_window((0, 0), window=body, anchor="nw")
-        body.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(window_id, width=event.width))
-        self.winfo_toplevel().bind("<MouseWheel>", self._scroll, add="+")
-        body.columnconfigure(0, weight=1)
-
-        intro = ttk.Frame(body)
-        intro.grid(row=0, column=0, sticky="ew", pady=(0, 12))
-        ttk.Label(intro, text="RSA  /  Mật mã khóa công khai với số nguyên", style="Heading.TLabel").pack(side="left")
-        ttk.Button(intro, text="Sinh ví dụ", command=self.random_example).pack(side="right", padx=(6, 0))
-        ttk.Button(intro, text="Nạp ví dụ", command=self.load_example).pack(side="right")
-
-        key_frame = ttk.LabelFrame(body, text="Tạo khóa", padding=12)
-        key_frame.grid(row=1, column=0, sticky="ew")
-        inputs = ttk.Frame(key_frame)
+        self.workspace = Workspace(self, "RSA · Mật mã khóa công khai", self.load_example, self.clear)
+        settings = self.workspace.settings
+        inputs = ttk.Frame(settings)
         inputs.pack(fill="x")
         self.key_entries = {}
         for index, name in enumerate(("p", "q", "e")):
-            ttk.Label(inputs, text=name).grid(row=0, column=index * 2, padx=(0 if index == 0 else 16, 8))
-            entry = ttk.Entry(inputs, textvariable=self.parameters[name], width=14)
-            entry.grid(row=0, column=index * 2 + 1, sticky="ew")
-            inputs.columnconfigure(index * 2 + 1, weight=1)
+            inputs.columnconfigure(index, weight=1, uniform="parameter")
+            ttk.Label(inputs, text=name, style="Muted.TLabel").grid(row=0, column=index, sticky="w", padx=3)
+            entry = ttk.Entry(inputs, textvariable=self.parameters[name], width=8, font=("Consolas", 11))
+            entry.grid(row=1, column=index, sticky="ew", padx=3, pady=3)
             self.key_entries[name] = entry
-        ttk.Button(inputs, text="Tạo khóa", style="Primary.TButton", command=self.create_key).grid(
-            row=0, column=6, padx=(16, 0))
-        ttk.Label(key_frame, textvariable=self.key_error, style="Error.TLabel", wraplength=850).pack(anchor="w")
-        ttk.Label(key_frame, text="p, q: số nguyên tố khác nhau, từ 2 đến 1.000.000.  e: 1 < e < φ(n), gcd(e, φ(n)) = 1.",
-                  style="Muted.TLabel").pack(anchor="w", pady=(3, 8))
-        metrics = ttk.Frame(key_frame)
-        metrics.pack(fill="x")
+        key_actions = ttk.Frame(settings)
+        key_actions.pack(fill="x", pady=4)
+        ttk.Button(key_actions, text="Tạo khóa", command=self.create_key).pack(side="left")
+        ttk.Button(key_actions, text="Sinh ví dụ", style="Quiet.TButton", command=self.random_example).pack(side="left", padx=6)
+        InlineMessage(settings, self.key_error).pack(fill="x")
+        self.workspace.add_io(self, self._input_changed, title="SỐ NGUYÊN ĐẦU VÀO", height=2)
+        WrappedLabel(settings, textvariable=self.domain, style="Muted.TLabel").pack(fill="x", pady=4)
+        WrappedLabel(settings, text="p, q: nguyên tố khác nhau, 2…1.000.000. e: nguyên tố cùng nhau với φ(n).",
+                     style="Muted.TLabel").pack(fill="x", pady=4)
+        self.details = self.workspace.details
+        self.key_page = self.workspace.page("Tạo khóa")
+        self.operation_page = self.workspace.page("Mã hóa / Giải mã")
+        theory_page = self.workspace.page("Lý thuyết")
+        key_trace, operation_trace, theory = self.key_page.body, self.operation_page.body, theory_page.body
+        metrics = ttk.Frame(key_trace)
+        metrics.pack(fill="x", pady=(0, 8))
         for index, (name, label) in enumerate((("n", "n = p × q"), ("phi", "φ(n)"), ("d", "d"))):
-            ttk.Label(metrics, text=label).grid(row=0, column=index * 2, padx=(0 if index == 0 else 16, 8))
-            ttk.Entry(metrics, textvariable=self.metrics[name], state="readonly", width=16).grid(
-                row=0, column=index * 2 + 1, sticky="ew")
-            metrics.columnconfigure(index * 2 + 1, weight=1)
-
-        key_summary = ttk.Frame(body)
-        key_summary.grid(row=2, column=0, sticky="ew", pady=(10, 0))
-        for col, (label, variable) in enumerate((("KHÓA CÔNG KHAI (e, n)", self.public_key),
-                                                ("KHÓA BÍ MẬT (d, n)", self.private_key))):
-            frame = ttk.LabelFrame(key_summary, text=label, padding=(10, 5))
-            frame.grid(row=0, column=col, sticky="ew", padx=(0, 6) if col == 0 else (6, 0))
-            ttk.Entry(frame, textvariable=variable, state="readonly", font=("Consolas", 11)).pack(fill="x")
-            key_summary.columnconfigure(col, weight=1, uniform="keys")
-
-        io = ttk.Frame(body)
-        io.grid(row=3, column=0, sticky="ew", pady=(14, 0))
-        for col in (0, 1):
-            io.columnconfigure(col, weight=1, uniform="io")
-        self.input_panel = TextPanel(io, "SỐ NGUYÊN ĐẦU VÀO", height=2, on_change=self._input_changed)
-        self.input_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 9))
-        self.output_panel = TextPanel(io, "KẾT QUẢ", readonly=True, height=2)
-        self.output_panel.grid(row=0, column=1, sticky="nsew", padx=(9, 0))
-        ttk.Label(io, textvariable=self.domain, style="Muted.TLabel", wraplength=430).grid(
-            row=1, column=0, sticky="w", pady=(5, 0))
-        ttk.Label(io, textvariable=self.result_note, style="Muted.TLabel", wraplength=430).grid(
-            row=1, column=1, sticky="w", padx=(9, 0), pady=(5, 0))
-        actions = ttk.Frame(io)
-        actions.grid(row=2, column=0, sticky="w", pady=8)
-        self.encrypt_button = ttk.Button(actions, text="Mã hóa", style="Primary.TButton",
-                                         command=lambda: self.run("encrypt"), state="disabled")
-        self.encrypt_button.pack(side="left")
-        self.decrypt_button = ttk.Button(actions, text="Giải mã", command=lambda: self.run("decrypt"), state="disabled")
-        self.decrypt_button.pack(side="left", padx=6)
-        ttk.Button(actions, text="Xóa", command=self.clear).pack(side="left")
-        output_actions = ttk.Frame(io)
-        output_actions.grid(row=2, column=1, sticky="w", padx=(9, 0), pady=8)
-        self.copy_button = ttk.Button(output_actions, text="Sao chép", command=self.copy_result, state="disabled")
-        self.copy_button.pack(side="left")
-        self.reuse_button = ttk.Button(output_actions, text="Dùng làm đầu vào", command=self.reuse_result,
-                                       state="disabled")
-        self.reuse_button.pack(side="left", padx=6)
-        ttk.Label(io, textvariable=self.data_error, style="Error.TLabel", wraplength=850).grid(
-            row=3, column=0, columnspan=2, sticky="w")
-
-        self.details = ttk.Notebook(body)
-        self.details.grid(row=4, column=0, sticky="ew", pady=(8, 0))
-        key_trace = ttk.Frame(self.details, padding=12)
-        operation_trace = ttk.Frame(self.details, padding=12)
-        theory = ttk.Frame(self.details, padding=12)
-        self.details.add(key_trace, text="Các bước tạo khóa")
-        self.details.add(operation_trace, text="Mã hóa / Giải mã")
-        self.details.add(theory, text="Lý thuyết & quy ước")
-        self.key_step_title = ttk.Label(key_trace, text="Chưa có khóa", style="Heading.TLabel")
-        self.key_step_title.pack(anchor="w", pady=(0, 8))
+            metrics.columnconfigure(index, weight=1, uniform="metric")
+            ttk.Label(metrics, text=label, style="Muted.TLabel").grid(row=0, column=index, sticky="w", padx=3)
+            ttk.Entry(metrics, textvariable=self.metrics[name], state="readonly", width=10).grid(
+                row=1, column=index, sticky="ew", padx=3, pady=3)
+        self._key_summary(key_trace)
+        self.key_step_title = WrappedLabel(key_trace, text="Chưa có khóa", style="Heading.TLabel")
+        self.key_step_title.pack(fill="x", pady=(10, 8))
         self.key_step_text = TextPanel(key_trace, "DIỄN GIẢI", readonly=True, height=5)
-        self.key_step_text.pack(fill="both", expand=True)
-        self.key_steps = StepViewer(key_trace, self._show_key_step, unit="Bước")
-        self.key_steps.pack(fill="x", pady=(10, 0))
-        self.operation_title = ttk.Label(operation_trace, text="Chưa có phép tính", style="Heading.TLabel")
-        self.operation_title.pack(anchor="w", pady=(0, 8))
-        self.operation_text = TextPanel(operation_trace, "DIỄN GIẢI", readonly=True, height=5)
-        self.operation_text.pack(fill="both", expand=True)
-        self.operation_steps = StepViewer(operation_trace, self._show_operation_step, unit="Bước")
-        self.operation_steps.pack(fill="x", pady=(10, 0))
-        theory_text = TextPanel(theory, "RSA SỐ NGUYÊN — CHẾ ĐỘ HỌC TẬP", readonly=True, height=9)
-        theory_text.pack(fill="both", expand=True)
+        self.key_step_text.pack(fill="x")
+        self.key_steps = StepViewer(self.key_page.navigation, self._show_key_step, unit="Bước")
+        self.key_steps.pack(fill="x")
+        self._key_summary(operation_trace)
+        self.operation_title = WrappedLabel(operation_trace, text="Chưa có phép tính", style="Heading.TLabel")
+        self.operation_title.pack(fill="x", pady=(10, 8))
+        self.operation_text = TextPanel(operation_trace, "BÌNH PHƯƠNG – NHÂN", readonly=True, height=8)
+        self.operation_text.pack(fill="x")
+        self.operation_steps = StepViewer(self.operation_page.navigation, self._show_operation_step, unit="Bước")
+        self.operation_steps.pack(fill="x")
+        theory_text = TextPanel(theory, "RSA SỐ NGUYÊN · QUY ƯỚC", readonly=True, height=22)
+        theory_text.pack(fill="x")
         theory_text.set(
             "1. Tạo khóa\n"
             "Chọn hai số nguyên tố khác nhau p, q. Tính n = p×q và φ(n) = (p−1)(q−1). "
@@ -155,11 +100,10 @@ class RSATab(ttk.Frame):
         self._suspended = False
         self.load_example()
 
-    def _scroll(self, event):
-        if (str(event.widget).startswith(str(self)) and not isinstance(event.widget, tk.Text)
-                and self.canvas.bbox("all")
-                and self.canvas.bbox("all")[3] > self.canvas.winfo_height()):
-            self.canvas.yview_scroll(-int(event.delta / 120), "units")
+    def _key_summary(self, parent):
+        for label, variable in (("Khóa công khai (e, n)", self.public_key), ("Khóa bí mật (d, n)", self.private_key)):
+            ttk.Label(parent, text=label, style="Muted.TLabel").pack(anchor="w")
+            ttk.Entry(parent, textvariable=variable, state="readonly", font=("Consolas", 11)).pack(fill="x", pady=(3, 6))
 
     def _input_changed(self, *_args):
         if self._suspended:
@@ -207,6 +151,7 @@ class RSATab(ttk.Frame):
             self.key_error.set(str(error))
             if error.field in self.key_entries:
                 self.key_entries[error.field].focus_set()
+                self.workspace.editor.reveal(self.key_entries[error.field])
             self.set_status("RSA: cần sửa thông số khóa.")
             return
         self._accept_key(generated)
@@ -237,9 +182,11 @@ class RSATab(ttk.Frame):
         except ValueError as error:
             self.data_error.set(str(error))
             self.input_panel.text.focus_set()
+            self.workspace.editor.reveal(self.input_panel)
             self.set_status("RSA: cần sửa dữ liệu đầu vào.")
             return
         self.result = result
+        self.output_panel.title.configure(text="BẢN MÃ · SỐ NGUYÊN" if mode == "encrypt" else "BẢN RÕ · SỐ NGUYÊN")
         self.output_panel.set(str(result.output))
         self.result_note.set(f"{'c' if mode == 'encrypt' else 'm'} = "
                              f"{result.value}^{result.exponent} mod {result.modulus} = {result.output}")

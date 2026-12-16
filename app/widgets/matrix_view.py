@@ -15,7 +15,8 @@ class MatrixView(ttk.Frame):
                 cell = tk.Label(self, text="·", width=3, height=1,
                                 font=("Consolas", 16, "bold"),
                                 bg=COLORS["surface"], fg=COLORS["text"],
-                                relief="solid", borderwidth=1, padx=4, pady=5)
+                                relief="flat", borderwidth=0, padx=4, pady=5,
+                                highlightthickness=1, highlightbackground=COLORS["border"])
                 cell.grid(row=row, column=col, padx=2, pady=2)
                 self.cells[row, col] = cell
 

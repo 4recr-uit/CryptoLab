@@ -1,7 +1,7 @@
 """Main window and navigation."""
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import ttk
 
 from app.theme import configure_theme
 from app.views.aes_tab import AESTab
@@ -14,16 +14,15 @@ class CryptoApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("CryptoLab")
-        self.geometry("1180x860")
+        self.geometry("1240x820")
         self.minsize(1000, 650)
         configure_theme(self)
         self.status = tk.StringVar(value="Sẵn sàng")
-        header = ttk.Frame(self, padding=(24, 18, 24, 12))
+        header = ttk.Frame(self, padding=(18, 10, 18, 8))
         header.pack(fill="x")
-        ttk.Button(header, text="Hướng dẫn", command=self.show_help).pack(side="right")
-        ttk.Label(header, text="CryptoLab", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(header, text="CryptoLab", style="Title.TLabel").pack(side="left")
         ttk.Label(header, text="Mã hóa, giải mã và khám phá từng bước",
-                  style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
+                  style="Muted.TLabel").pack(side="left", padx=18)
         footer = ttk.Frame(self, padding=(24, 8))
         footer.pack(side="bottom", fill="x")
         ttk.Label(footer, textvariable=self.status, style="Muted.TLabel").pack(anchor="w")
@@ -48,21 +47,3 @@ class CryptoApp(tk.Tk):
             self.status.set("RSA: tạo khóa, mã hóa/giải mã số nguyên và xem các bước tính toán.")
         else:
             self.status.set("PlayFair: sẵn sàng mã hóa, giải mã và xem từng cặp ký tự.")
-
-    def show_help(self):
-        messagebox.showinfo(
-            "CryptoLab — Hướng dẫn sử dụng",
-            "1. Mở một tab thuật toán và chọn Nạp ví dụ để thử nhanh.\n"
-            "2. Với RSA tự nhập: điền p, q, e rồi Tạo khóa trước khi Mã hóa/Giải mã.\n"
-            "3. Dùng Bước trước / Bước sau để theo dõi phép tính.\n"
-            "4. Chọn Dùng làm đầu vào để thử thao tác ngược lại.\n\n"
-            "PlayFair chỉ nhận chữ Latin A–Z không dấu và khoảng trắng. "
-            "Giải mã giữ ký tự đệm X/Q, không khôi phục khoảng trắng hay phân biệt I/J.\n\n"
-            "RSA nhận số nguyên thập phân từ 0 đến n−1. Đây là RSA số nhỏ để học tập, "
-            "không padding, chưa hỗ trợ mã hóa văn bản/tệp.\n\n"
-            "DES có Một khối (16 ký tự Hex) và Văn bản (UTF-8, CBC/PKCS#7). "
-            "AES-128 tương tự, với khóa và khối 32 ký tự Hex. "
-            "Giải mã văn bản: dán đầy đủ gói JSON và nhập khóa. IV được lấy từ gói.\n\n"
-            "Cuộn xuống nếu màn hình không hiển thị đủ nội dung.",
-            parent=self,
-        )

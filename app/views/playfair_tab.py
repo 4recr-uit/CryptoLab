@@ -8,6 +8,7 @@ from tkinter import ttk
 from app.algorithms.playfair import PlayfairError, build_matrix, transform
 from app.theme import COLORS
 from app.widgets.matrix_view import MatrixView
+from app.widgets.workspace import Workspace, InlineMessage, WrappedLabel
 from app.widgets.step_viewer import StepViewer
 from app.widgets.text_panel import TextPanel
 
@@ -29,103 +30,38 @@ class PlayfairTab(ttk.Frame):
         self.prepared = tk.StringVar()
         self.partial = tk.StringVar()
 
-        self.canvas = tk.Canvas(self, background=COLORS["background"], highlightthickness=0)
-        scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=scrollbar.set)
-        self.canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
-        body = ttk.Frame(self.canvas, padding=18)
-        window_id = self.canvas.create_window((0, 0), window=body, anchor="nw")
-        body.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(window_id, width=event.width))
-        self.winfo_toplevel().bind("<MouseWheel>", self._scroll, add="+")
-        body.columnconfigure(0, weight=1)
-
-        intro = ttk.Frame(body)
-        intro.grid(row=0, column=0, sticky="ew", pady=(0, 12))
-        ttk.Label(intro, text="PLAYFAIR  /  Mật mã thay thế theo cặp", style="Heading.TLabel").pack(side="left")
-        ttk.Button(intro, text="Nạp ví dụ", command=self.load_example).pack(side="right")
-
-        key_frame = ttk.LabelFrame(body, text="Khóa & quy ước", padding=12)
-        key_frame.grid(row=1, column=0, sticky="ew")
-        key_frame.columnconfigure(1, weight=1)
-        ttk.Label(key_frame, text="Từ khóa").grid(row=0, column=0, padx=(0, 12))
-        self.key_entry = ttk.Entry(key_frame, textvariable=self.key)
-        self.key_entry.grid(row=0, column=1, sticky="ew")
-        ttk.Label(key_frame, textvariable=self.key_error, style="Error.TLabel", wraplength=900).grid(
-            row=1, column=0, columnspan=2, sticky="w")
-        ttk.Label(key_frame, text="A–Z không dấu • Gộp J → I • Bỏ khoảng trắng • Đệm X, riêng cặp XX dùng Q",
-                  style="Muted.TLabel").grid(row=2, column=0, columnspan=2, sticky="w", pady=(3, 0))
-
-        io = ttk.Frame(body)
-        io.grid(row=2, column=0, sticky="ew", pady=(16, 0))
-        io.columnconfigure(0, weight=1, uniform="io")
-        io.columnconfigure(1, weight=1, uniform="io")
-        self.input_panel = TextPanel(io, "DỮ LIỆU ĐẦU VÀO", on_change=self._changed)
-        self.input_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 9))
-        self.output_panel = TextPanel(io, "KẾT QUẢ", readonly=True)
-        self.output_panel.grid(row=0, column=1, sticky="nsew", padx=(9, 0))
-        input_actions = ttk.Frame(io)
-        input_actions.grid(row=1, column=0, sticky="w", pady=8)
-        self.encrypt_button = ttk.Button(input_actions, text="Mã hóa", style="Primary.TButton",
-                                         command=lambda: self.run("encrypt"))
-        self.encrypt_button.pack(side="left")
-        ttk.Button(input_actions, text="Giải mã", command=lambda: self.run("decrypt")).pack(side="left", padx=6)
-        ttk.Button(input_actions, text="Xóa", command=self.clear).pack(side="left")
-        output_actions = ttk.Frame(io)
-        output_actions.grid(row=1, column=1, sticky="w", padx=(9, 0), pady=8)
-        self.copy_button = ttk.Button(output_actions, text="Sao chép", command=self.copy_result, state="disabled")
-        self.copy_button.pack(side="left")
-        self.reuse_button = ttk.Button(output_actions, text="Dùng làm đầu vào", command=self.reuse_result,
-                                       state="disabled")
-        self.reuse_button.pack(side="left", padx=6)
-        ttk.Label(io, textvariable=self.data_error, style="Error.TLabel", wraplength=460).grid(
-            row=2, column=0, sticky="w")
-        ttk.Label(io, textvariable=self.result_note, style="Muted.TLabel", wraplength=460).grid(
-            row=2, column=1, sticky="w", padx=(9, 0))
-
-        details = ttk.Notebook(body)
-        details.grid(row=3, column=0, sticky="ew", pady=(14, 0))
-        steps = ttk.Frame(details, padding=12)
-        theory = ttk.Frame(details, padding=12)
-        details.add(steps, text="Các bước thực hiện")
-        details.add(theory, text="Lý thuyết & quy ước")
-        steps.columnconfigure(1, weight=1)
-        matrix_frame = ttk.Frame(steps)
-        matrix_frame.grid(row=0, column=0, sticky="n", padx=(0, 20))
-        ttk.Label(matrix_frame, text="MA TRẬN KHÓA 5 × 5", style="Heading.TLabel").pack(anchor="w", pady=(0, 6))
-        self.matrix = MatrixView(matrix_frame)
-        self.matrix.pack()
+        self.workspace = Workspace(self, "PlayFair · Mật mã thay thế theo cặp", self.load_example, self.clear)
+        settings = self.workspace.settings
+        ttk.Label(settings, text="Từ khóa", style="Muted.TLabel").pack(anchor="w")
+        self.key_entry = ttk.Entry(settings, textvariable=self.key)
+        self.key_entry.pack(fill="x", pady=(4, 0))
+        InlineMessage(settings, self.key_error).pack(fill="x")
+        WrappedLabel(settings, text="A–Z không dấu · Gộp J → I · Bỏ khoảng trắng · Đệm X/Q",
+                     style="Muted.TLabel").pack(fill="x", pady=4)
+        self.workspace.add_io(self, self._changed, height=6)
+        self.details = self.workspace.details
+        self.step_page = self.workspace.page("Các bước")
+        theory_page = self.workspace.page("Lý thuyết")
+        steps, theory = self.step_page.body, theory_page.body
+        self.step_title = WrappedLabel(steps, text="Chưa có bước thực hiện", style="Heading.TLabel")
+        self.step_title.pack(fill="x", pady=(0, 8))
+        self.matrix = MatrixView(steps)
+        self.matrix.pack(anchor="center")
+        legend = ttk.Frame(steps)
+        legend.pack(anchor="center", pady=8)
         for text, color in (("Đầu vào", "input"), ("Đầu ra", "output"), ("Cả hai", "both")):
-            line = ttk.Frame(matrix_frame)
-            line.pack(anchor="w", pady=(3, 0))
-            tk.Label(line, text="  ", bg=COLORS[color]).pack(side="left", padx=(0, 6))
-            ttk.Label(line, text=text, style="Muted.TLabel").pack(side="left")
-
-        explanation = ttk.Frame(steps)
-        explanation.grid(row=0, column=1, sticky="nsew")
-        explanation.columnconfigure(0, weight=1)
-        for row, (label, variable) in enumerate((("Sau chuẩn hóa", self.normalized),
-                                                ("Các cặp được xử lý", self.prepared))):
-            ttk.Label(explanation, text=label, style="Muted.TLabel").grid(row=row * 2, column=0, sticky="w")
-            ttk.Entry(explanation, textvariable=variable, state="readonly", font=("Consolas", 10)).grid(
-                row=row * 2 + 1, column=0, sticky="ew", pady=(3, 6))
-        self.step_title = ttk.Label(explanation, text="Chưa có bước thực hiện", style="Heading.TLabel")
-        self.step_title.grid(row=4, column=0, sticky="w", pady=(6, 4))
-        self.step_description = ttk.Label(explanation, text="Nhập dữ liệu rồi chọn Mã hóa hoặc Giải mã.",
-                                          wraplength=600, justify="left")
-        self.step_description.grid(row=5, column=0, sticky="ew")
-        explanation.bind("<Configure>", lambda event: self.step_description.configure(
-            wraplength=max(220, event.width - 12)))
-        ttk.Label(explanation, text="Kết quả tích lũy đến bước này", style="Muted.TLabel").grid(
-            row=6, column=0, sticky="w", pady=(12, 3))
-        ttk.Entry(explanation, textvariable=self.partial, state="readonly", font=("Consolas", 10)).grid(
-            row=7, column=0, sticky="ew")
-        self.step_viewer = StepViewer(steps, self.show_step)
-        self.step_viewer.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(14, 0))
-
-        theory_panel = TextPanel(theory, "CÁCH PLAYFAIR XỬ LÝ DỮ LIỆU", readonly=True, height=13)
-        theory_panel.pack(fill="both", expand=True)
+            tk.Label(legend, text="  ", bg=COLORS[color]).pack(side="left", padx=(8, 4))
+            ttk.Label(legend, text=text, style="Muted.TLabel").pack(side="left")
+        self.step_description = WrappedLabel(steps, text="Nhập dữ liệu rồi chọn Mã hóa hoặc Giải mã.")
+        self.step_description.pack(fill="x", pady=(0, 10))
+        for label, variable in (("Sau chuẩn hóa", self.normalized), ("Các cặp được xử lý", self.prepared),
+                                ("Kết quả tích lũy đến bước này", self.partial)):
+            ttk.Label(steps, text=label, style="Muted.TLabel").pack(anchor="w")
+            ttk.Entry(steps, textvariable=variable, state="readonly", font=("Consolas", 10)).pack(fill="x", pady=(3, 8))
+        self.step_viewer = StepViewer(self.step_page.navigation, self.show_step)
+        self.step_viewer.pack(fill="x")
+        theory_panel = TextPanel(theory, "PLAYFAIR · QUY ƯỚC", readonly=True, height=22)
+        theory_panel.pack(fill="x")
         theory_panel.set(
             "1. Tạo ma trận\n"
             "Viết hoa từ khóa, đổi J thành I, bỏ khoảng trắng và chữ lặp. "
@@ -146,12 +82,6 @@ class PlayfairTab(ttk.Frame):
         self.key.trace_add("write", self._changed)
         self._suspended = False
         self.load_example()
-
-    def _scroll(self, event):
-        if (str(event.widget).startswith(str(self)) and not isinstance(event.widget, tk.Text)
-                and self.canvas.bbox("all")
-                and self.canvas.bbox("all")[3] > self.canvas.winfo_height()):
-            self.canvas.yview_scroll(-int(event.delta / 120), "units")
 
     def _preview_matrix(self):
         try:
@@ -193,6 +123,7 @@ class PlayfairTab(ttk.Frame):
         except PlayfairError as error:
             self.key_error.set(str(error))
             self.key_entry.focus_set()
+            self.workspace.editor.reveal(self.key_entry)
             self.set_status("Cần sửa khóa.")
             return
         if len(text) > MAX_INPUT_LENGTH:
@@ -204,8 +135,10 @@ class PlayfairTab(ttk.Frame):
         except PlayfairError as error:
             self.data_error.set(str(error))
             self.input_panel.text.focus_set()
+            self.workspace.editor.reveal(self.input_panel)
             self.set_status("Cần sửa dữ liệu đầu vào.")
             return
+        self.output_panel.title.configure(text="BẢN MÃ" if mode == "encrypt" else "BẢN RÕ")
         self.output_panel.set(self.result.output)
         self.normalized.set(self.result.normalized)
         self.prepared.set(" ".join(step.source for step in self.result.steps))
@@ -217,6 +150,7 @@ class PlayfairTab(ttk.Frame):
             fillers = sum(step.filler_added for step in self.result.steps)
             self.result_note.set(f"Bản mã • {len(self.result.steps)} cặp • Đã thêm {fillers} ký tự đệm.")
         self.step_viewer.reset(len(self.result.steps))
+        self.details.select(0)
         self.set_status(f"{'Mã hóa' if mode == 'encrypt' else 'Giải mã'} thành công: "
                         f"{len(self.result.steps)} cặp ký tự.")
 

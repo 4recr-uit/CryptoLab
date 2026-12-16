@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from app.window import CryptoApp
 from tests.gui_aes import AESGuiTests
+from tests.gui_workspace import WorkspaceGuiTests
 from app.views.des_tab import BLOCK_MODE, TEXT_MODE
 from app.algorithms.des import encrypt_cbc, has_odd_parity
 from app.utils.des_envelope import pack_ciphertext, unpack_ciphertext
@@ -100,11 +101,10 @@ class GuiSmokeTests(unittest.TestCase):
         self.app.update()
         self.assertLessEqual(self.tab.output_panel.winfo_rootx() + self.tab.output_panel.winfo_width(),
                              self.app.winfo_rootx() + self.app.winfo_width())
-        self.assertGreater(self.tab.canvas.bbox("all")[3], self.tab.canvas.winfo_height())
-        self.tab.canvas.yview_moveto(1.0)
+        self.tab.workspace.editor.canvas.yview_moveto(1.0)
         self.app.update()
         self.assertLessEqual(self.tab.step_viewer.winfo_rooty() + self.tab.step_viewer.winfo_height(),
-                             self.tab.canvas.winfo_rooty() + self.tab.canvas.winfo_height())
+                             self.tab.workspace.right.winfo_rooty() + self.tab.workspace.right.winfo_height())
         self.app.withdraw()
 
 
@@ -248,10 +248,10 @@ class RSAGuiTests(unittest.TestCase):
         right_edge = self.app.winfo_rootx() + self.app.winfo_width()
         self.assertLessEqual(self.tab.output_panel.winfo_rootx() + self.tab.output_panel.winfo_width(), right_edge)
         self.assertLessEqual(self.tab.details.winfo_rootx() + self.tab.details.winfo_width(), right_edge)
-        self.tab.canvas.yview_moveto(1.0)
+        self.tab.workspace.editor.canvas.yview_moveto(1.0)
         self.app.update()
         self.assertLessEqual(self.tab.operation_steps.winfo_rooty() + self.tab.operation_steps.winfo_height(),
-                             self.tab.canvas.winfo_rooty() + self.tab.canvas.winfo_height())
+                             self.tab.workspace.right.winfo_rooty() + self.tab.workspace.right.winfo_height())
         self.app.withdraw()
 
 
@@ -444,10 +444,10 @@ class DESGuiTests(unittest.TestCase):
         right_edge = self.app.winfo_rootx() + self.app.winfo_width()
         self.assertLessEqual(self.tab.output_panel.winfo_rootx() + self.tab.output_panel.winfo_width(), right_edge)
         self.assertLessEqual(self.tab.details.winfo_rootx() + self.tab.details.winfo_width(), right_edge)
-        self.tab.canvas.yview_moveto(1.0)
+        self.tab.workspace.editor.canvas.yview_moveto(1.0)
         self.app.update()
         self.assertLessEqual(self.tab.steps.winfo_rooty() + self.tab.steps.winfo_height(),
-                             self.tab.canvas.winfo_rooty() + self.tab.canvas.winfo_height())
+                             self.tab.workspace.right.winfo_rooty() + self.tab.workspace.right.winfo_height())
         self.app.withdraw()
 
 

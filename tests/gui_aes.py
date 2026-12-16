@@ -208,10 +208,10 @@ class AESGuiTests(unittest.TestCase):
         right_edge = self.app.winfo_rootx() + self.app.winfo_width()
         self.assertLessEqual(self.tab.output_panel.winfo_rootx() + self.tab.output_panel.winfo_width(), right_edge)
         self.assertLessEqual(self.tab.details.winfo_rootx() + self.tab.details.winfo_width(), right_edge)
-        self.tab.canvas.yview_moveto(1.0)
+        self.tab.workspace.editor.canvas.yview_moveto(1.0)
         self.app.update()
         self.assertLessEqual(self.tab.steps.winfo_rooty() + self.tab.steps.winfo_height(),
-                             self.tab.canvas.winfo_rooty() + self.tab.canvas.winfo_height())
+                             self.tab.workspace.right.winfo_rooty() + self.tab.workspace.right.winfo_height())
         self.app.withdraw()
 
 

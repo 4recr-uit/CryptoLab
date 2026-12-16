@@ -10,10 +10,11 @@ from app.algorithms.aes import (
     BLOCK_SIZE, MAX_PLAINTEXT_BYTES, CBCResult, AESError, decrypt_cbc, encrypt_cbc,
     generate_key, state_matrix, transform_block,
 )
-from app.theme import COLORS
 from app.utils.aes_envelope import pack_ciphertext, unpack_ciphertext
 from app.utils.encoding import decode_hex
 from app.widgets.matrix_view import MatrixView
+from app.widgets.workspace import Workspace, Disclosure, WrappedLabel
+from app.widgets.block_controls import BlockControls
 from app.widgets.step_viewer import StepViewer
 from app.widgets.text_panel import TextPanel
 
@@ -43,118 +44,48 @@ class AESTab(ttk.Frame):
         self.block_summary = tk.StringVar(value="Chưa có khối dữ liệu.")
 
 
-        self.canvas = tk.Canvas(self, background=COLORS["background"], highlightthickness=0)
-        scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=scrollbar.set)
-        self.canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
-        body = ttk.Frame(self.canvas, padding=18)
-        window_id = self.canvas.create_window((0, 0), window=body, anchor="nw")
-        body.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(window_id, width=event.width))
-        self.winfo_toplevel().bind("<MouseWheel>", self._scroll, add="+")
-        body.columnconfigure(0, weight=1)
-
-        intro = ttk.Frame(body)
-        intro.grid(row=0, column=0, sticky="ew", pady=(0, 12))
-        ttk.Label(intro, text="AES-128  /  Khối 128 bit · 10 vòng", style="Heading.TLabel").pack(side="left")
-        ttk.Button(intro, text="Nạp ví dụ", command=self.load_example).pack(side="right")
-        settings = ttk.LabelFrame(body, text="Khóa & chế độ", padding=12)
-        settings.grid(row=1, column=0, sticky="ew")
-        settings.columnconfigure(1, weight=1)
-        ttk.Label(settings, text="Cách chạy").grid(row=0, column=0, sticky="w", padx=(0, 10))
-        choices = ttk.Frame(settings)
-        choices.grid(row=0, column=1, columnspan=2, sticky="ew", pady=(0, 8))
-        ttk.Combobox(choices, textvariable=self.work_mode, values=(BLOCK_MODE, TEXT_MODE),
-                     state="readonly", width=23).pack(side="left")
-        ttk.Label(choices, text="Bản mã trong gói:").pack(side="left", padx=(18, 8))
-        self.encoding_box = ttk.Combobox(choices, textvariable=self.cipher_encoding,
-                                         values=("Hex", "Base64"), state="disabled", width=10)
-        self.encoding_box.pack(side="left")
-        ttk.Label(settings, text="Khóa Hex").grid(row=1, column=0, sticky="w", padx=(0, 10))
-        self.key_entry = ttk.Entry(settings, textvariable=self.key, font=("Consolas", 11))
-        self.key_entry.grid(row=1, column=1, sticky="ew", pady=3)
-        ttk.Button(settings, text="Sinh khóa", command=self.new_key).grid(row=1, column=2, padx=(10, 0))
-        ttk.Label(settings, text="IV Hex").grid(row=2, column=0, sticky="w", padx=(0, 10))
-        self.iv_entry = ttk.Entry(settings, textvariable=self.iv, font=("Consolas", 11))
-        self.iv_entry.grid(row=2, column=1, sticky="ew", pady=3)
-        self.iv_button = ttk.Button(settings, text="Sinh IV", command=self.new_iv)
-        self.iv_button.grid(row=2, column=2, padx=(10, 0))
-        self.auto_checkbox = ttk.Checkbutton(settings, text="IV ngẫu nhiên mới mỗi lần mã hóa văn bản",
-                                             variable=self.auto_iv)
-        self.auto_checkbox.grid(row=3, column=1, columnspan=2, sticky="w", pady=(4, 0))
-        ttk.Label(settings, textvariable=self.key_note, style="Muted.TLabel", wraplength=850).grid(
-            row=4, column=0, columnspan=3, sticky="w", pady=(6, 0))
-        ttk.Label(settings, textvariable=self.key_error, style="Error.TLabel", wraplength=850).grid(
-            row=5, column=0, columnspan=3, sticky="w")
-
-        io = ttk.Frame(body)
-        io.grid(row=2, column=0, sticky="ew", pady=(14, 0))
-        for col in (0, 1):
-            io.columnconfigure(col, weight=1, uniform="io")
-        self.input_panel = TextPanel(io, "DỮ LIỆU ĐẦU VÀO", height=4, on_change=self._changed)
-        self.input_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 9))
-        self.output_panel = TextPanel(io, "KẾT QUẢ", readonly=True, height=4)
-        self.output_panel.grid(row=0, column=1, sticky="nsew", padx=(9, 0))
-        ttk.Label(io, textvariable=self.input_hint, style="Muted.TLabel", wraplength=430).grid(
-            row=1, column=0, sticky="w", pady=(5, 0))
-        ttk.Label(io, textvariable=self.result_note, style="Muted.TLabel", wraplength=430).grid(
-            row=1, column=1, sticky="w", padx=(9, 0), pady=(5, 0))
-        actions = ttk.Frame(io)
-        actions.grid(row=2, column=0, sticky="w", pady=8)
-        ttk.Button(actions, text="Mã hóa", style="Primary.TButton", command=lambda: self.run("encrypt")).pack(side="left")
-        ttk.Button(actions, text="Giải mã", command=lambda: self.run("decrypt")).pack(side="left", padx=6)
-        ttk.Button(actions, text="Xóa", command=self.clear).pack(side="left")
-        output_actions = ttk.Frame(io)
-        output_actions.grid(row=2, column=1, sticky="w", padx=(9, 0), pady=8)
-        self.copy_button = ttk.Button(output_actions, text="Sao chép", command=self.copy_result, state="disabled")
-        self.copy_button.pack(side="left")
-        self.reuse_button = ttk.Button(output_actions, text="Dùng làm đầu vào", command=self.reuse_result, state="disabled")
-        self.reuse_button.pack(side="left", padx=6)
-        ttk.Label(io, textvariable=self.data_error, style="Error.TLabel", wraplength=850).grid(
-            row=3, column=0, columnspan=2, sticky="w")
-
-        self.details = ttk.Notebook(body)
-        self.details.grid(row=3, column=0, sticky="ew", pady=(8, 0))
-        rounds = ttk.Frame(self.details, padding=12)
-        keys = ttk.Frame(self.details, padding=12)
-        theory = ttk.Frame(self.details, padding=12)
-        self.details.add(rounds, text="Các vòng AES")
-        self.details.add(keys, text="Lịch sinh khóa")
-        self.details.add(theory, text="Lý thuyết & quy ước")
+        self.workspace = Workspace(self, "AES-128 · Khối 128 bit · 10 vòng", self.load_example, self.clear)
+        self.block_controls = BlockControls(self.workspace.settings, self, (BLOCK_MODE, TEXT_MODE))
+        self.workspace.add_io(self, self._changed)
+        WrappedLabel(self.workspace.settings, textvariable=self.input_hint, style="Muted.TLabel").pack(fill="x", pady=4)
+        self.details = self.workspace.details
+        self.round_page = self.workspace.page("Các bước")
+        self.key_page = self.workspace.page("Lịch khóa")
+        theory_page = self.workspace.page("Lý thuyết")
+        rounds, keys, theory = self.round_page.body, self.key_page.body, theory_page.body
         block_controls = ttk.Frame(rounds)
         block_controls.pack(fill="x", pady=(0, 6))
         ttk.Label(block_controls, text="Khối đang xem:").pack(side="left", padx=(0, 8))
-        self.block_selector = ttk.Combobox(block_controls, textvariable=self.block_number,
-                                           state="disabled", width=7)
+        self.block_selector = ttk.Combobox(block_controls, textvariable=self.block_number, state="disabled", width=7)
         self.block_selector.pack(side="left")
         self.block_selector.bind("<<ComboboxSelected>>", self._select_block)
-        ttk.Label(rounds, textvariable=self.block_summary, wraplength=850,
-                  style="Muted.TLabel").pack(anchor="w", pady=(0, 8))
-        self.step_title = ttk.Label(rounds, text="Chưa có phép tính", style="Heading.TLabel")
-        self.step_title.pack(anchor="w", pady=(0, 6))
+        WrappedLabel(rounds, textvariable=self.block_summary, style="Muted.TLabel").pack(fill="x", pady=(0, 8))
+        self.step_title = WrappedLabel(rounds, text="Chưa có phép tính", style="Heading.TLabel")
+        self.step_title.pack(fill="x", pady=(0, 8))
         matrices = ttk.Frame(rounds)
         matrices.pack(fill="x")
-        self.before_matrix = self._matrix(matrices, "TRƯỚC", 0)
-        self.after_matrix = self._matrix(matrices, "SAU", 1)
-        self.round_key_matrix = self._matrix(matrices, "KHÓA VÒNG (khi XOR)", 2)
-        ttk.Label(rounds, text="Byte xếp theo cột: state[r, c] = input[4c + r]. "
-                  "Ô xanh dương/xanh lá: giá trị trước/sau có thay đổi.",
-                  style="Muted.TLabel", wraplength=850).pack(anchor="w", pady=6)
-        self.step_text = TextPanel(rounds, "PHÉP BIẾN ĐỔI · GIÁ TRỊ HEX", readonly=True, height=5)
+        self.before_matrix = self._matrix(matrices, "TRƯỚC · ĐẦU VÀO", 0)
+        self.after_matrix = self._matrix(matrices, "SAU · KẾT QUẢ", 1)
+        WrappedLabel(rounds, text="Byte xếp theo cột. Ô xanh dương/xanh lá đánh dấu giá trị trước/sau đã thay đổi.",
+                     style="Muted.TLabel").pack(fill="x", pady=8)
+        self.step_text = TextPanel(rounds, "PHÉP BIẾN ĐỔI · HEX", readonly=True, height=5)
         self.step_text.pack(fill="x")
-        self.steps = StepViewer(rounds, self.show_step, unit="Bước")
-        self.steps.pack(fill="x", pady=(10, 0))
-        self.key_title = ttk.Label(keys, text="Chưa có lịch khóa", style="Heading.TLabel")
-        self.key_title.pack(anchor="w", pady=(0, 6))
+        self.round_key_detail = Disclosure(rounds, "Khóa vòng của bước AddRoundKey")
+        self.round_key_detail.pack(fill="x", pady=(6, 0))
+        self.round_key_matrix = MatrixView(self.round_key_detail.body, size=4)
+        self.round_key_matrix.pack(anchor="center")
+        self.steps = StepViewer(self.round_page.navigation, self.show_step, unit="Bước")
+        self.steps.pack(fill="x")
+        self.key_title = WrappedLabel(keys, text="Chưa có lịch khóa", style="Heading.TLabel")
+        self.key_title.pack(fill="x", pady=(0, 8))
         self.key_matrix = MatrixView(keys, size=4)
-        self.key_matrix.pack(anchor="w", pady=(0, 8))
+        self.key_matrix.pack(anchor="center", pady=(0, 10))
         self.key_text = TextPanel(keys, "ROTWORD → SUBWORD → RCON → XOR", readonly=True, height=9)
-        self.key_text.pack(fill="both", expand=True)
-        self.key_steps = StepViewer(keys, self.show_key_step, unit="Bước")
-        self.key_steps.pack(fill="x", pady=(10, 0))
-        theory_text = TextPanel(theory, "AES — CHẾ ĐỘ HỌC TẬP", readonly=True, height=13)
-        theory_text.pack(fill="both", expand=True)
+        self.key_text.pack(fill="x")
+        self.key_steps = StepViewer(self.key_page.navigation, self.show_key_step, unit="Bước")
+        self.key_steps.pack(fill="x")
+        theory_text = TextPanel(theory, "AES-128 · QUY ƯỚC", readonly=True, height=22)
+        theory_text.pack(fill="x")
         theory_text.set(
             "1. AES-128: khóa 16 byte, khối 16 byte, ma trận 4×4 xếp theo cột.\n"
             "Một khối nhận 32 ký tự Hex, không IV/padding. AddRoundKey với K0 trước vòng 1. "
@@ -181,15 +112,10 @@ class AESTab(ttk.Frame):
         self._suspended = False
         self.load_example()
 
-    def _scroll(self, event):
-        if (str(event.widget).startswith(str(self)) and not isinstance(event.widget, tk.Text)
-                and self.canvas.bbox("all")
-                and self.canvas.bbox("all")[3] > self.canvas.winfo_height()):
-            self.canvas.yview_scroll(-int(event.delta / 120), "units")
-
     def _settings_changed(self, *_args):
         if self._suspended:
             return
+        self.block_controls.sync()
         text_mode = self.work_mode.get() == TEXT_MODE
         self.encoding_box.configure(state="readonly" if text_mode else "disabled")
         self.iv_entry.configure(state="normal" if text_mode and not self.auto_iv.get() else "disabled")
@@ -197,7 +123,7 @@ class AESTab(ttk.Frame):
         self.auto_checkbox.configure(state="normal" if text_mode else "disabled")
         self.input_hint.set("Mã hóa: văn bản UTF-8. Giải mã: dán đầy đủ gói JSON; IV lấy từ gói."
                             if text_mode else "Nhập đúng 32 ký tự Hex (16 byte); không padding, không dùng IV.")
-        self.key_note.set("Khóa AES-128: đúng 32 ký tự Hex (16 byte). IV văn bản cũng dài 16 byte.")
+        self.key_note.set("Khóa 128 bit · 32 ký tự Hex (16 byte).")
         self._changed()
 
     def _changed(self, *_args):
@@ -231,6 +157,7 @@ class AESTab(ttk.Frame):
         except ValueError as error:
             self.key_error.set(str(error))
             self.key_entry.focus_set()
+            self.workspace.editor.reveal(self.key_entry)
             self.set_status("AES-128: cần sửa khóa.")
             return
         try:
@@ -267,10 +194,16 @@ class AESTab(ttk.Frame):
                 self._suspended = False
         except ValueError as error:
             self.data_error.set(str(error))
+            if mode == "encrypt" and "IV" in str(error):
+                self.block_controls.reveal_iv()
+            else:
+                self.input_panel.text.focus_set()
+                self.workspace.editor.reveal(self.input_panel)
             self.set_status("AES-128: cần kiểm tra dữ liệu, IV hoặc bản mã.")
             return
         self.result = result
         self.block_results = blocks
+        self.output_panel.title.configure(text="BẢN MÃ" if mode == "encrypt" else "BẢN RÕ")
         self.output_panel.set(display)
         self.result_note.set(note)
         self.copy_button.configure(state="normal")
@@ -296,7 +229,7 @@ class AESTab(ttk.Frame):
                            f"XOR {block.previous.hex().upper()} → {block.output.hex().upper()}")
             self.block_summary.set(f"Khối {index + 1}/{len(self.block_results)}. {summary}")
         else:
-            self.block_summary.set("Một khối độc lập; giá trị bên dưới dùng Hex trừ khi ghi rõ nhị phân.")
+            self.block_summary.set("Một khối độc lập · Hex · Không padding")
         self.steps.reset(40)
 
     @staticmethod
@@ -372,6 +305,7 @@ class AESTab(ttk.Frame):
         self.auto_iv.set(False)
         self._suspended = False
         self._settings_changed()
+        self.block_controls.reveal_iv()
         self.set_status("AES-128: đã sinh IV; dùng IV này cho lần mã hóa kế tiếp.")
 
     def load_example(self):
